@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KKA Siskeudes</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#d8dce3; --accent:#1a5fb4; --text:#1f2430; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+  h1 { font-size:20px; margin:0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+  .meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  label { font-size:12px; color:#586074; display:block; margin-bottom:3px; }
+  input { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:#fff; color:var(--text); }
+  .tablewrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; min-width:1250px; font-size:13px; }
+  th, td { border:1px solid var(--line); padding:4px; vertical-align:top; }
+  th { background:#eef1f6; font-size:12px; text-align:center; }
+  td.num, td.sel { text-align:right; white-space:nowrap; padding:8px 6px; }
+  tfoot td { font-weight:700; background:#f3f5f9; text-align:right; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  button { padding:9px 14px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:7px; font-size:14px; cursor:pointer; }
+  button.sec { background:#fff; color:var(--accent); }
+  button.del { background:#fff; color:#b3261e; border-color:#e0b4b0; padding:5px 8px; }
+  .neg { color:#b3261e; }
+  .note { font-size:12px; color:#586074; margin-top:8px; }
+</style>
+</head>
+<body>
+<h1>Kertas Kerja Audit (KKA) – Realisasi vs SPJ</h1>
+
+<div class="card">
+  <div class="meta" id="meta">
+    <div><label>Desa</label><input data-m="desa"></div>
+    <div><label>Kecamatan</label><input data-m="kec"></div>
+    <div><label>Tahun Anggaran</label><input data-m="tahun"></div>
+    <div><label>No. KKA</label><input data-m="noKka"></div>
+    <div><label>Disusun oleh</label><input data-m="penyusun"></div>
+    <div><label>Direviu oleh</label><input data-m="reviewer"></div>
+    <div><label>Tanggal KKA</label><input type="date" data-m="tanggal"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Uraian</th>
+          <th>No. SPP/Cash/Kwt (Siskeudes)</th>
+          <th>Tanggal SPP/Cash/Kwt</th>
+          <th>Nilai SPP/Cash/Kwt (Realisasi)</th>
+          <th>Bukti Dukung</th>
+          <th>Tanggal Bukti Dukung</th>
+          <th>Penerima / Pelaksana Kegiatan</th>
+          <th>Nilai SPJ</th>
+          <th>Selisih (Realisasi − SPJ)</th>
+          <th>Keterangan</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="body"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">TOTAL</td>
+          <td id="tNilai">0</td>
+          <td colspan="3"></td>
+          <td id="tSpj">0</td>
+          <td id="tSel">0</td>
+          <td colspan="2"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="btns">
+    <button onclick="addRow()">+ Tambah Baris</button>
+    <button onclick="exportExcel()">Export Excel</button>
+    <button onclick="exportPdf()">Export PDF</button>
+    <button class="sec" onclick="resetAll()">Kosongkan Semua</button>
+  </div>
+  <div class="note">Data tersimpan otomatis di browser ini saja (tidak dikirim ke GitHub atau server mana pun).</div>
+</div>
+
+<script>
+const KEY = 'kka-data-v1';
+let state = { meta: {}, rows: [] };
+
+function emptyRow() {
+  return { uraian:'', noSpp:'', tglSpp:'', nilaiSpp:'', bukti:'', tglBukti:'', penerima:'', nilaiSpj:'', ket:'' };
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.rows) state = s; } catch (e) {}
+  if (!state.rows.length) state.rows.push(emptyRow());
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const num = v => parseFloat(v) || 0;
+const fmt = n => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const tgl = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+
+function inp(i, f, type) {
+  return `<input type="${type || 'text'}" data-i="${i}" data-f="${f}" value="${String(state.rows[i][f]).replace(/"/g, '&quot;')}">`;
+}
+function render() {
+  document.getElementById('body').innerHTML = state.rows.map((r, i) => `
+    <tr>
+      <td style="text-align:center;padding:8px 6px">${i + 1}</td>
+      <td>${inp(i, 'uraian')}</td>
+      <td>${inp(i, 'noSpp')}</td>
+      <td>${inp(i, 'tglSpp', 'date')}</td>
+      <td>${inp(i, 'nilaiSpp', 'number')}</td>
+      <td>${inp(i, 'bukti')}</td>
+      <td>${inp(i, 'tglBukti', 'date')}</td>
+      <td>${inp(i, 'penerima')}</td>
+      <td>${inp(i, 'nilaiSpj', 'number')}</td>
+      <td class="sel" id="sel-${i}"></td>
+      <td>${inp(i, 'ket')}</td>
+      <td><button class="del" onclick="delRow(${i})">Hapus</button></td>
+    </tr>`).join('');
+  document.querySelectorAll('[data-m]').forEach(el => el.value = state.meta[el.dataset.m] || '');
+  recalc();
+}
+function recalc() {
+  let a = 0, b = 0;
+  state.rows.forEach((r, i) => {
+    const s = num(r.nilaiSpp) - num(r.nilaiSpj);
+    a += num(r.nilaiSpp); b += num(r.nilaiSpj);
+    const c = document.getElementById('sel-' + i);
+    if (c) { c.textContent = fmt(s); c.className = 'sel' + (s !== 0 ? ' neg' : ''); }
+  });
+  document.getElementById('tNilai').textContent = fmt(a);
+  document.getElementById('tSpj').textContent = fmt(b);
+  document.getElementById('tSel').textContent = fmt(a - b);
+}
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.f !== undefined) { state.rows[t.dataset.i][t.dataset.f] = t.value; recalc(); save(); }
+  else if (t.dataset.m !== undefined) { state.meta[t.dataset.m] = t.value; save(); }
+});
+function addRow() { state.rows.push(emptyRow()); save(); render(); }
+function delRow(i) {
+  if (state.rows.length === 1) state.rows[0] = emptyRow(); else state.rows.splice(i, 1);
+  save(); render();
+}
+function resetAll() {
+  if (!confirm('Hapus semua data KKA di browser ini?')) return;
+  state = { meta: {}, rows: [emptyRow()] }; save(); render();
+}
+
+function totals() {
+  let a = 0, b = 0;
+  state.rows.forEach(r => { a += num(r.nilaiSpp); b += num(r.nilaiSpj); });
+  return { a, b, s: a - b };
+}
+const HEAD = ['No', 'Uraian', 'No. SPP/Cash/Kwt', 'Tgl SPP/Cash/Kwt', 'Nilai SPP/Cash/Kwt', 'Bukti Dukung',
+  'Tgl Bukti Dukung', 'Penerima/Pelaksana Kegiatan', 'Nilai SPJ', 'Selisih (Realisasi − SPJ)', 'Keterangan'];
+
+function exportExcel() {
+  const m = state.meta, t = totals();
+  const aoa = [
+    ['KERTAS KERJA AUDIT'],
+    ['Desa', m.desa || ''], ['Kecamatan', m.kec || ''], ['Tahun Anggaran', m.tahun || ''],
+    ['No. KKA', m.noKka || ''], ['Disusun oleh', m.penyusun || ''], ['Direviu oleh', m.reviewer || ''],
+    ['Tanggal KKA', tgl(m.tanggal)], [],
+    HEAD,
+    ...state.rows.map((r, i) => [i + 1, r.uraian, r.noSpp, tgl(r.tglSpp), num(r.nilaiSpp), r.bukti,
+      tgl(r.tglBukti), r.penerima, num(r.nilaiSpj), num(r.nilaiSpp) - num(r.nilaiSpj), r.ket]),
+    ['TOTAL', '', '', '', t.a, '', '', '', t.b, t.s, '']
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [6, 35, 22, 14, 18, 28, 14, 28, 18, 20, 30].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'KKA');
+  XLSX.writeFile(wb, 'KKA_' + (m.desa || 'desa') + '.xlsx');
+}
+
+function exportPdf() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const m = state.meta, t = totals();
+  doc.setFontSize(13); doc.text('KERTAS KERJA AUDIT', 148, 12, { align: 'center' });
+  doc.setFontSize(9);
+  doc.text(`Desa: ${m.desa || '-'}   Kecamatan: ${m.kec || '-'}   Tahun Anggaran: ${m.tahun || '-'}`, 10, 19);
+  doc.text(`No. KKA: ${m.noKka || '-'}   Disusun oleh: ${m.penyusun || '-'}   Direviu oleh: ${m.reviewer || '-'}   Tanggal: ${tgl(m.tanggal) || '-'}`, 10, 24);
+  doc.autoTable({
+    startY: 28,
+    head: [HEAD],
+    body: state.rows.map((r, i) => [i + 1, r.uraian, r.noSpp, tgl(r.tglSpp), fmt(num(r.nilaiSpp)), r.bukti,
+      tgl(r.tglBukti), r.penerima, fmt(num(r.nilaiSpj)), fmt(num(r.nilaiSpp) - num(r.nilaiSpj)), r.ket]),
+    foot: [['TOTAL', '', '', '', fmt(t.a), '', '', '', fmt(t.b), fmt(t.s), '']],
+    styles: { fontSize: 7, cellPadding: 1.5 },
+    headStyles: { fillColor: [26, 95, 180] },
+    footStyles: { fillColor: [235, 238, 245], textColor: 20 },
+    columnStyles: { 4: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' } }
+  });
+  doc.save('KKA_' + (m.desa || 'desa') + '.pdf');
+}
+
+load(); render();
+</script>
+</body>
+</html>
