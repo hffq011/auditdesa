@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kertas Kerja Audit Desa - 1 SPP Multi Kwitansi</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
   <style>
     input, textarea, select { font-size: 13px; }
     .belanja-header { background: #e0f2fe; }
@@ -15,7 +16,7 @@
 <body class="bg-gray-50 p-4">
   <div class="max-w-full mx-auto">
     <h1 class="text-2xl font-bold mb-1">Kertas Kerja Audit Desa</h1>
-    <p class="text-gray-600 mb-4">1 Belanja = 1 SPP/Cash + Banyak Kwitansi</p>
+    <p class="text-gray-600 mb-4">1 Belanja = 1 SPP/Cash + Banyak Kwitansi. Export Excel Rapi.</p>
     
     <div class="flex gap-1 mb-4 border-b overflow-x-auto">
       <button onclick="gantiBidang('semua')" id="tab-semua" class="px-4 py-2 whitespace-nowrap tab-active">Semua Bidang</button>
@@ -31,7 +32,7 @@
         + Tambah Belanja Baru
       </button>
       <button onclick="exportExcel()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
-        Export Excel
+        Export Excel Rapi
       </button>
       <button onclick="hapusSemua()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
         Hapus Semua
@@ -50,7 +51,7 @@
       '5': 'Bidang Pembiayaan'
     };
     
-    let dataBelanja = JSON.parse(localStorage.getItem('auditDesa1SPPMultiKwitansi') || '[]');
+    let dataBelanja = JSON.parse(localStorage.getItem('auditDesaFinal') || '[]');
     let bidangAktif = 'semua';
     
     function gantiBidang(bidang) {
@@ -66,6 +67,10 @@
       
       const dataTampil = bidangAktif === 'semua' ? dataBelanja : dataBelanja.filter(b => b.bidang === bidangAktif);
       
+      if (dataTampil.length === 0) {
+        container.innerHTML = '<div class="text-center text-gray-400 py-10">Belum ada data. Klik "+ Tambah Belanja Baru"</div>';
+      }
+      
       dataTampil.forEach((belanja, idx) => {
         const idxAsli = dataBelanja.indexOf(belanja);
         const totalKwitansi = belanja.kwitansi.reduce((sum, k) => sum + (parseFloat(k.nilai) || 0), 0);
@@ -74,7 +79,6 @@
         const div = document.createElement('div');
         div.className = 'bg-white rounded shadow border';
         div.innerHTML = `
-          <!-- HEADER: Data SPP + Cash, 1 saja per belanja -->
           <div class="belanja-header p-3 border-b">
             <div class="flex justify-between items-start mb-3">
               <div class="font-bold text-blue-800">Belanja #${idxAsli + 1}</div>
@@ -112,7 +116,6 @@
             </div>
           </div>
           
-          <!-- BODY: Daftar Kwitansi, bisa tambah banyak -->
           <div class="p-3">
             <div class="flex justify-between items-center mb-2">
               <div class="text-sm font-semibold text-gray-700">Rincian Kwitansi:</div>
@@ -153,7 +156,6 @@
             </div>
           </div>
           
-          <!-- FOOTER: Perhitungan & Keterangan di akhir -->
           <div class="bg-gray-50 p-3 border-t">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
@@ -178,7 +180,7 @@
         container.appendChild(div);
       });
       
-      localStorage.setItem('auditDesa1SPPMultiKwitansi', JSON.stringify(dataBelanja));
+      localStorage.setItem('auditDesaFinal', JSON.stringify(dataBelanja));
     }
     
     function tambahBelanja() {
@@ -227,180 +229,127 @@
       }
     }
     
-    function exportExcel() {
-  const wb = XLSX.utils.book_new();
-  let dataRekap = [];
-  
-  Object.entries(DAFTAR_BIDANG).forEach(([key, namaBidang]) => {
-    const belanjaBidang = dataBelanja.filter(b => b.bidang === key);
-    if (belanjaBidang.length === 0) return;
-    
-    let exportData = [];
-    let totalBidang = 0;
-    let rowIndex = 1; // untuk tracking baris buat styling
-    
-    // HEADER TABEL
-    exportData.push([
-      'No', 'Bidang', 'No. SPP', 'Tgl SPP', 'No. Cash', 'Tgl Cash', 'Pelaksana', 
-      'Uraian Belanja', 'No. Kwitansi', 'Tgl Kwitansi', 'Bukti Dukung', 'Tgl Bukti', 
-      'Nilai SPP/Cash', 'Nilai Kwitansi', 'Selisih', 'Keterangan'
-    ]);
-    rowIndex++;
-    
-    belanjaBidang.forEach((b, i) => {
-      const totalKwitansi = b.kwitansi.reduce((sum, k) => sum + (parseFloat(k.nilai) || 0), 0);
-      const selisih = (parseFloat(b.nilaiSPP) || 0) - totalKwitansi;
-      totalBidang += parseFloat(b.nilaiSPP) || 0;
-      const startRowSPP = rowIndex;
+    async function exportExcel() {
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Kertas Kerja Audit Desa';
+      let dataRekap = [];
       
-      // Baris SPP - Header Belanja
-      exportData.push([
-        i + 1, key, b.noSPP, b.tglSPP, b.noCash, b.tglCash, b.pelaksana,
-        '', '', '', '', '', 
-        b.nilaiSPP, '', selisih, b.keterangan
-      ]);
-      rowIndex++;
-      
-      // Baris Kwitansi di bawahnya
-      b.kwitansi.forEach((k, j) => {
-        exportData.push([
-          `${i+1}.${j+1}`, '', '', '', '', '', '',
-          k.uraian, k.noKwitansi, k.tglKwitansi, k.buktiDukung, k.tglBukti,
-          '', k.nilai, '', ''
-        ]);
-        rowIndex++;
+      Object.entries(DAFTAR_BIDANG).forEach(([key, namaBidang]) => {
+        const belanjaBidang = dataBelanja.filter(b => b.bidang === key);
+        if (belanjaBidang.length === 0) return;
+        
+        const ws = workbook.addWorksheet(`Bidang ${key}`);
+        
+        ws.columns = [
+          {header: 'No', key: 'no', width: 8},
+          {header: 'Bidang', key: 'bidang', width: 8},
+          {header: 'No. SPP', key: 'noSPP', width: 15},
+          {header: 'Tgl SPP', key: 'tglSPP', width: 12},
+          {header: 'No. Cash', key: 'noCash', width: 15},
+          {header: 'Tgl Cash', key: 'tglCash', width: 12},
+          {header: 'Pelaksana', key: 'pelaksana', width: 20},
+          {header: 'Uraian Belanja', key: 'uraian', width: 35},
+          {header: 'No. Kwitansi', key: 'noKwitansi', width: 15},
+          {header: 'Tgl Kwitansi', key: 'tglKwitansi', width: 12},
+          {header: 'Bukti Dukung', key: 'buktiDukung', width: 20},
+          {header: 'Tgl Bukti', key: 'tglBukti', width: 12},
+          {header: 'Nilai SPP/Cash', key: 'nilaiSPP', width: 18},
+          {header: 'Nilai Kwitansi', key: 'nilaiKwitansi', width: 18},
+          {header: 'Selisih', key: 'selisih', width: 18},
+          {header: 'Keterangan', key: 'ket', width: 25}
+        ];
+        
+        // Styling header
+        ws.getRow(1).eachCell((cell) => {
+          cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1F4E78'}};
+          cell.font = {bold: true, color: {argb: 'FFFFFFFF'}, size: 11};
+          cell.alignment = {vertical: 'middle', horizontal: 'center', wrapText: true};
+          cell.border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
+        });
+        
+        let totalBidang = 0;
+        
+        belanjaBidang.forEach((b, i) => {
+          const totalKwitansi = b.kwitansi.reduce((sum, k) => sum + (parseFloat(k.nilai) || 0), 0);
+          const selisih = (parseFloat(b.nilaiSPP) || 0) - totalKwitansi;
+          totalBidang += parseFloat(b.nilaiSPP) || 0;
+          
+          const rowSPP = ws.addRow({
+            no: i + 1, bidang: key, noSPP: b.noSPP, tglSPP: b.tglSPP,
+            noCash: b.noCash, tglCash: b.tglCash, pelaksana: b.pelaksana,
+            nilaiSPP: Number(b.nilaiSPP) || 0, selisih: selisih, ket: b.keterangan
+          });
+          
+          rowSPP.eachCell((cell) => {
+            cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFDDEBF7'}};
+            cell.font = {bold: true};
+            cell.border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
+            cell.alignment = {vertical: 'middle', wrapText: true};
+          });
+          rowSPP.getCell('nilaiSPP').numFmt = '#,##0';
+          rowSPP.getCell('selisih').numFmt = '#,##0';
+          if (selisih < 0) rowSPP.getCell('selisih').font = {color: {argb: 'FFFF0000'}, bold: true};
+          
+          b.kwitansi.forEach((k, j) => {
+            const rowK = ws.addRow({
+              no: `${i+1}.${j+1}`, uraian: k.uraian, noKwitansi: k.noKwitansi,
+              tglKwitansi: k.tglKwitansi, buktiDukung: k.buktiDukung, tglBukti: k.tglBukti,
+              nilaiKwitansi: Number(k.nilai) || 0
+            });
+            rowK.eachCell((cell) => {
+              cell.border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
+              cell.alignment = {vertical: 'top', wrapText: true};
+            });
+            rowK.getCell('nilaiKwitansi').numFmt = '#,##0';
+          });
+          
+          const rowTotal = ws.addRow({
+            pelaksana: 'SUB TOTAL SPJ:', nilaiKwitansi: totalKwitansi
+          });
+          rowTotal.eachCell((cell) => {
+            cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFFFF2CC'}};
+            cell.font = {bold: true};
+            cell.border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
+          });
+          rowTotal.getCell('nilaiKwitansi').numFmt = '#,##0';
+          ws.addRow([]);
+        });
+        
+        dataRekap.push({'Bidang': namaBidang, 'Total SPP/Cash': totalBidang});
+        ws.views = [{state: 'frozen', ySplit: 1}];
       });
       
-      // Baris Total per SPP
-      exportData.push([
-        '', '', '', '', '', '', 'SUB TOTAL SPJ:',
-        '', '', '', '', '', '', totalKwitansi, '', ''
-      ]);
-      rowIndex++;
-      exportData.push([]); // Baris kosong pemisah
-      rowIndex++;
-    });
-    
-    dataRekap.push({'Bidang': namaBidang, 'Total SPP/Cash': totalBidang});
-    
-    // Buat worksheet
-    const ws = XLSX.utils.aoa_to_sheet(exportData);
-    
-    // STYLING EXCEL
-    const range = XLSX.utils.decode_range(ws['!ref']);
-    
-    // 1. Set lebar kolom
-    ws['!cols'] = [
-      {wch: 8},  // No
-      {wch: 8},  // Bidang  
-      {wch: 15}, // No SPP
-      {wch: 12}, // Tgl SPP
-      {wch: 15}, // No Cash
-      {wch: 12}, // Tgl Cash
-      {wch: 20}, // Pelaksana
-      {wch: 35}, // Uraian
-      {wch: 15}, // No Kwitansi
-      {wch: 12}, // Tgl Kwitansi
-      {wch: 20}, // Bukti Dukung
-      {wch: 12}, // Tgl Bukti
-      {wch: 18}, // Nilai SPP
-      {wch: 18}, // Nilai Kwitansi
-      {wch: 18}, // Selisih
-      {wch: 25}  // Keterangan
-    ];
-    
-    // 2. Freeze header row
-    ws['!freeze'] = { xSplit: 0, ySplit: 1 };
-    
-    // 3. Styling setiap cell
-    for (let R = range.s.r; R <= range.e.r; ++R) {
-      for (let C = range.s.c; C <= range.e.c; ++C) {
-        const cell = XLSX.utils.encode_cell({r: R, c: C});
-        if (!ws[cell]) continue;
-        
-        // Default style: border semua
-        ws[cell].s = {
-          border: {
-            top: {style: "thin", color: {rgb: "000000"}},
-            bottom: {style: "thin", color: {rgb: "000000"}},
-            left: {style: "thin", color: {rgb: "000000"}},
-            right: {style: "thin", color: {rgb: "000000"}}
-          },
-          alignment: {vertical: "center", wrapText: true}
-        };
-        
-        // Header row: background biru, bold, center
-        if (R === 0) {
-          ws[cell].s.fill = {fgColor: {rgb: "1F4E78"}};
-          ws[cell].s.font = {bold: true, color: {rgb: "FFFFFF"}};
-          ws[cell].s.alignment = {horizontal: "center", vertical: "center"};
+      // Sheet REKAP
+      const wsRekap = workbook.addWorksheet('REKAP');
+      const totalKeseluruhan = dataRekap.reduce((sum, row) => sum + row['Total SPP/Cash'], 0);
+      dataRekap.push({'Bidang': 'TOTAL KESELURUHAN', 'Total SPP/Cash': totalKeseluruhan});
+      
+      wsRekap.columns = [{header: 'Bidang', key: 'bidang', width: 40}, {header: 'Total SPP/Cash', key: 'total', width: 20}];
+      wsRekap.addRows(dataRekap.map(d => ({bidang: d.Bidang, total: d['Total SPP/Cash']})));
+      
+      wsRekap.getRow(1).eachCell((cell) => {
+        cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1F4E78'}};
+        cell.font = {bold: true, color: {argb: 'FFFFFFFF'}};
+        cell.border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
+      });
+      
+      wsRekap.eachRow((row, rowNumber) => {
+        row.eachCell((cell) => {
+          cell.border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
+          if (rowNumber > 1 && cell.col === 2) cell.numFmt = '#,##0';
+        });
+        if (rowNumber === wsRekap.rowCount) {
+          row.eachCell((cell) => {
+            cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFFFD966'}};
+            cell.font = {bold: true};
+          });
         }
-        
-        // Baris SPP: background biru muda, bold
-        if (ws[XLSX.utils.encode_cell({r: R, c: 2})]?.v && !ws[XLSX.utils.encode_cell({r: R, c: 7})]?.v) {
-          ws[cell].s.fill = {fgColor: {rgb: "DDEBF7"}};
-          ws[cell].s.font = {bold: true};
-        }
-        
-        // Baris SUB TOTAL: background kuning
-        if (ws[XLSX.utils.encode_cell({r: R, c: 6})]?.v === 'SUB TOTAL SPJ:') {
-          ws[cell].s.fill = {fgColor: {rgb: "FFF2CC"}};
-          ws[cell].s.font = {bold: true};
-        }
-        
-        // Format angka: kolom M, N, O = Rp
-        if (C === 12 || C === 13 || C === 14) {
-          if (typeof ws[cell].v === 'number') {
-            ws[cell].z = '#,##0';
-            ws[cell].s.alignment = {horizontal: "right"};
-          }
-        }
-        
-        // Selisih merah kalau minus
-        if (C === 14 && typeof ws[cell].v === 'number' && ws[cell].v < 0) {
-          ws[cell].s.font = {color: {rgb: "FF0000"}, bold: true};
-        }
-      }
+      });
+      
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Kertas_Kerja_Audit_RAPI_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
     
-    XLSX.utils.book_append_sheet(wb, ws, `Bidang ${key}`);
-  });
-  
-  // Sheet REKAP
-  const totalKeseluruhan = dataRekap.reduce((sum, row) => sum + row['Total SPP/Cash'], 0);
-  dataRekap.push({'Bidang': 'TOTAL KESELURUHAN', 'Total SPP/Cash': totalKeseluruhan});
-  const wsRekap = XLSX.utils.json_to_sheet(dataRekap);
-  
-  // Styling sheet rekap
-  const rangeRekap = XLSX.utils.decode_range(wsRekap['!ref']);
-  wsRekap['!cols'] = [{wch: 40}, {wch: 20}];
-  for (let R = rangeRekap.s.r; R <= rangeRekap.e.r; ++R) {
-    for (let C = rangeRekap.s.c; C <= rangeRekap.e.c; ++C) {
-      const cell = XLSX.utils.encode_cell({r: R, c: C});
-      if (!wsRekap[cell]) continue;
-      wsRekap[cell].s = {
-        border: {
-          top: {style: "thin"}, bottom: {style: "thin"},
-          left: {style: "thin"}, right: {style: "thin"}
-        }
-      };
-      if (R === 0) {
-        wsRekap[cell].s.fill = {fgColor: {rgb: "1F4E78"}};
-        wsRekap[cell].s.font = {bold: true, color: {rgb: "FFFFFF"}};
-      }
-      if (C === 1 && typeof wsRekap[cell].v === 'number') {
-        wsRekap[cell].z = '#,##0';
-      }
-      if (R === rangeRekap.e.r) {
-        wsRekap[cell].s.fill = {fgColor: {rgb: "FFD966"}};
-        wsRekap[cell].s.font = {bold: true};
-      }
-    }
-  }
-  
-  XLSX.utils.book_append_sheet(wb, wsRekap, 'REKAP');
-  XLSX.writeFile(wb, `Kertas_Kerja_Audit_Rapi_${new Date().toISOString().slice(0,10)}.xlsx`);
-                                       }
     // Init
     if (dataBelanja.length === 0) tambahBelanja();
     renderSemua();
