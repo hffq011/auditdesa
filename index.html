@@ -3,75 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kertas Kerja Audit Desa - 5 Bidang</title>
+  <title>Kertas Kerja Audit Desa - Multi Kwitansi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
-    input, textarea, select { min-width: 120px; }
-    th { position: sticky; top: 0; z-index: 10; }
+    input, textarea, select { font-size: 13px; }
+    .spp-row { background: #f0f9ff; }
+    .kwitansi-row { background: #fafafa; }
     .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 600; }
   </style>
 </head>
 <body class="bg-gray-50 p-4">
   <div class="max-w-full mx-auto">
-    <h1 class="text-2xl font-bold mb-1">Kertas Kerja Audit Desa</h1>
-    <p class="text-gray-600 mb-4">Dikelompokkan per 5 bidang sesuai Permendagri</p>
+    <h1 class="text-2xl font-bold mb-1">Kertas Kerja Audit Desa - Multi Kwitansi</h1>
+    <p class="text-gray-600 mb-4">1 SPP dapat memiliki beberapa Kwitansi/Cash</p>
     
-    <!-- Tab Bidang -->
     <div class="flex gap-1 mb-4 border-b overflow-x-auto">
       <button onclick="gantiBidang('semua')" id="tab-semua" class="px-4 py-2 whitespace-nowrap tab-active">Semua Bidang</button>
-      <button onclick="gantiBidang('1')" id="tab-1" class="px-4 py-2 whitespace-nowrap">1. Penyelenggaraan Pemerintahan</button>
-      <button onclick="gantiBidang('2')" id="tab-2" class="px-4 py-2 whitespace-nowrap">2. Pembangunan</button>
-      <button onclick="gantiBidang('3')" id="tab-3" class="px-4 py-2 whitespace-nowrap">3. Pembinaan</button>
-      <button onclick="gantiBidang('4')" id="tab-4" class="px-4 py-2 whitespace-nowrap">4. Bantuan Darurat</button>
-      <button onclick="gantiBidang('5')" id="tab-5" class="px-4 py-2 whitespace-nowrap">5. Pembiayaan</button>
+      <button onclick="gantiBidang('1')" id="tab-1" class="px-3 py-2 whitespace-nowrap text-xs">1. Penyelenggaraan</button>
+      <button onclick="gantiBidang('2')" id="tab-2" class="px-3 py-2 whitespace-nowrap text-xs">2. Pembangunan</button>
+      <button onclick="gantiBidang('3')" id="tab-3" class="px-3 py-2 whitespace-nowrap text-xs">3. Pembinaan</button>
+      <button onclick="gantiBidang('4')" id="tab-4" class="px-3 py-2 whitespace-nowrap text-xs">4. Darurat</button>
+      <button onclick="gantiBidang('5')" id="tab-5" class="px-3 py-2 whitespace-nowrap text-xs">5. Pembiayaan</button>
     </div>
 
     <div class="mb-4 flex gap-2 flex-wrap">
-      <button onclick="tambahBaris()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-        + Tambah Baris <span id="infoBidangAktif"></span>
+      <button onclick="tambahSPP()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+        + Tambah SPP Baru
       </button>
       <button onclick="exportExcel()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
-        Export Excel 5 Bidang
+        Export Excel
       </button>
       <button onclick="hapusSemua()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
         Hapus Semua
       </button>
     </div>
 
-    <div class="overflow-x-auto bg-white rounded shadow">
-      <table id="tabelAudit" class="w-full text-sm">
-        <thead class="bg-gray-800 text-white">
-          <tr>
-            <th class="p-2">No</th>
-            <th class="p-2">Bidang</th>
-            <th class="p-2">Uraian Belanja</th>
-            <th class="p-2">No. SPP</th>
-            <th class="p-2">Tgl SPP</th>
-            <th class="p-2">No. Cash</th>
-            <th class="p-2">Tgl Cash</th>
-            <th class="p-2">No. Kwitansi</th>
-            <th class="p-2">Tgl Kwitansi</th>
-            <th class="p-2">Bukti Dukung</th>
-            <th class="p-2">Tgl Bukti Dukung</th>
-            <th class="p-2">Nama Penerima/Pelaksana</th>
-            <th class="p-2">Total SPJ Dilampirkan</th>
-            <th class="p-2">Selisih Realisasi</th>
-            <th class="p-2">Total Akhir</th>
-            <th class="p-2">Keterangan</th>
-            <th class="p-2">Aksi</th>
-          </tr>
-        </thead>
-        <tbody id="tabelBody"></tbody>
-        <tfoot class="bg-gray-100 font-bold">
-          <tr>
-            <td colspan="14" class="p-2 text-right">TOTAL BIDANG INI:</td>
-            <td class="p-2" id="grandTotal">0</td>
-            <td colspan="2"></td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+    <div id="containerSPP" class="space-y-6"></div>
   </div>
 
   <script>
@@ -83,93 +51,173 @@
       '5': 'Bidang Pembiayaan'
     };
     
-    let dataBaris = JSON.parse(localStorage.getItem('auditDesa5Bidang') || '[]');
+    let dataSPP = JSON.parse(localStorage.getItem('auditDesaMultiKwitansi') || '[]');
     let bidangAktif = 'semua';
     
     function gantiBidang(bidang) {
       bidangAktif = bidang;
       document.querySelectorAll('[id^="tab-"]').forEach(tab => tab.classList.remove('tab-active'));
       document.getElementById(`tab-${bidang}`).classList.add('tab-active');
-      document.getElementById('infoBidangAktif').textContent = bidang !== 'semua' ? `ke Bidang ${bidang}` : '';
-      renderTabel();
+      renderSemua();
     }
     
-    function renderTabel() {
-      const tbody = document.getElementById('tabelBody');
-      tbody.innerHTML = '';
-      let totalAll = 0;
-      let nomor = 1;
+    function renderSemua() {
+      const container = document.getElementById('containerSPP');
+      container.innerHTML = '';
       
-      const dataTampil = bidangAktif === 'semua' ? dataBaris : dataBaris.filter(row => row.bidang === bidangAktif);
+      const dataTampil = bidangAktif === 'semua' ? dataSPP : dataSPP.filter(spp => spp.bidang === bidangAktif);
       
-      dataTampil.forEach((row) => {
-        const indexAsli = dataBaris.indexOf(row);
-        const tr = document.createElement('tr');
-        tr.className = 'border-b hover:bg-gray-50';
-        tr.innerHTML = `
-          <td class="p-1 text-center">${nomor++}</td>
-          <td class="p-1">
-            <select class="w-full border rounded p-1 text-xs" onchange="updateData(${indexAsli}, 'bidang', this.value)">
-              ${Object.entries(DAFTAR_BIDANG).map(([key, val]) => 
-                `<option value="${key}" ${row.bidang === key ? 'selected' : ''}>${key}. ${val.split(' ').slice(1,3).join(' ')}</option>`
-              ).join('')}
-            </select>
-          </td>
-          <td class="p-1"><textarea class="w-full border rounded p-1" rows="2" onchange="updateData(${indexAsli}, 'uraian', this.value)">${row.uraian || ''}</textarea></td>
-          <td class="p-1"><input class="w-full border rounded p-1" value="${row.noSPP || ''}" onchange="updateData(${indexAsli}, 'noSPP', this.value)"></td>
-          <td class="p-1"><input type="date" class="w-full border rounded p-1" value="${row.tglSPP || ''}" onchange="updateData(${indexAsli}, 'tglSPP', this.value)"></td>
-          <td class="p-1"><input class="w-full border rounded p-1" value="${row.noCash || ''}" onchange="updateData(${indexAsli}, 'noCash', this.value)"></td>
-          <td class="p-1"><input type="date" class="w-full border rounded p-1" value="${row.tglCash || ''}" onchange="updateData(${indexAsli}, 'tglCash', this.value)"></td>
-          <td class="p-1"><input class="w-full border rounded p-1" value="${row.noKwitansi || ''}" onchange="updateData(${indexAsli}, 'noKwitansi', this.value)"></td>
-          <td class="p-1"><input type="date" class="w-full border rounded p-1" value="${row.tglKwitansi || ''}" onchange="updateData(${indexAsli}, 'tglKwitansi', this.value)"></td>
-          <td class="p-1"><input class="w-full border rounded p-1" value="${row.buktiDukung || ''}" onchange="updateData(${indexAsli}, 'buktiDukung', this.value)"></td>
-          <td class="p-1"><input type="date" class="w-full border rounded p-1" value="${row.tglBuktiDukung || ''}" onchange="updateData(${indexAsli}, 'tglBuktiDukung', this.value)"></td>
-          <td class="p-1"><input class="w-full border rounded p-1" value="${row.penerima || ''}" onchange="updateData(${indexAsli}, 'penerima', this.value)"></td>
-          <td class="p-1"><input type="number" class="w-full border rounded p-1 text-right" value="${row.totalSPJ || 0}" onchange="updateData(${indexAsli}, 'totalSPJ', this.value)"></td>
-          <td class="p-1"><input type="number" class="w-full border rounded p-1 text-right" value="${row.selisih || 0}" onchange="updateData(${indexAsli}, 'selisih', this.value)"></td>
-          <td class="p-1"><input type="number" class="w-full border rounded p-1 text-right font-bold bg-gray-100" value="${row.totalAkhir || 0}" onchange="updateData(${indexAsli}, 'totalAkhir', this.value)"></td>
-          <td class="p-1"><textarea class="w-full border rounded p-1" rows="2" onchange="updateData(${indexAsli}, 'keterangan', this.value)">${row.keterangan || ''}</textarea></td>
-          <td class="p-1 text-center"><button onclick="hapusBaris(${indexAsli})" class="text-red-600 hover:text-red-800">Hapus</button></td>
+      dataTampil.forEach((spp, idxSPP) => {
+        const idxAsli = dataSPP.indexOf(spp);
+        const totalKwitansi = spp.kwitansi.reduce((sum, k) => sum + (parseFloat(k.nilai) || 0), 0);
+        const selisih = (parseFloat(spp.realisasi) || 0) - totalKwitansi;
+        
+        const divSPP = document.createElement('div');
+        divSPP.className = 'bg-white rounded shadow border';
+        divSPP.innerHTML = `
+          <div class="spp-row p-3 border-b">
+            <div class="flex justify-between items-start mb-2">
+              <div class="font-bold text-blue-800">SPP #${idxAsli + 1}</div>
+              <button onclick="hapusSPP(${idxAsli})" class="text-red-600 text-sm">Hapus SPP</button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
+              <div>
+                <label class="text-xs text-gray-600">Bidang</label>
+                <select class="w-full border rounded p-1" onchange="updateSPP(${idxAsli}, 'bidang', this.value)">
+                  ${Object.entries(DAFTAR_BIDANG).map(([key, val]) => 
+                    `<option value="${key}" ${spp.bidang === key ? 'selected' : ''}>${key}. ${val.split(' ').slice(1,2)}</option>`
+                  ).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-xs text-gray-600">No. SPP</label>
+                <input class="w-full border rounded p-1" value="${spp.noSPP || ''}" onchange="updateSPP(${idxAsli}, 'noSPP', this.value)">
+              </div>
+              <div>
+                <label class="text-xs text-gray-600">Tgl SPP</label>
+                <input type="date" class="w-full border rounded p-1" value="${spp.tglSPP || ''}" onchange="updateSPP(${idxAsli}, 'tglSPP', this.value)">
+              </div>
+              <div>
+                <label class="text-xs text-gray-600">Nama Pelaksana</label>
+                <input class="w-full border rounded p-1" value="${spp.pelaksana || ''}" onchange="updateSPP(${idxAsli}, 'pelaksana', this.value)">
+              </div>
+              <div>
+                <label class="text-xs text-gray-600">Nilai Realisasi SPP</label>
+                <input type="number" class="w-full border rounded p-1 text-right" value="${spp.realisasi || 0}" onchange="updateSPP(${idxAsli}, 'realisasi', this.value)">
+              </div>
+              <div>
+                <label class="text-xs text-gray-600">Keterangan SPP</label>
+                <input class="w-full border rounded p-1" value="${spp.keterangan || ''}" onchange="updateSPP(${idxAsli}, 'keterangan', this.value)">
+              </div>
+              <div class="md:col-span-6">
+                <label class="text-xs text-gray-600">Uraian Belanja</label>
+                <textarea class="w-full border rounded p-1" rows="2" onchange="updateSPP(${idxAsli}, 'uraian', this.value)">${spp.uraian || ''}</textarea>
+              </div>
+            </div>
+          </div>
+          
+          <div class="p-3">
+            <div class="flex justify-between items-center mb-2">
+              <div class="text-sm font-semibold text-gray-700">Daftar Kwitansi & Cash SPP ini:</div>
+              <button onclick="tambahKwitansi(${idxAsli})" class="bg-sky-500 text-white px-3 py-1 rounded text-xs hover:bg-sky-600">
+                + Tambah Kwitansi
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-gray-100">
+                  <tr>
+                    <th class="p-2 text-left">No</th>
+                    <th class="p-2 text-left">No. Cash</th>
+                    <th class="p-2 text-left">Tgl Cash</th>
+                    <th class="p-2 text-left">No. Kwitansi</th>
+                    <th class="p-2 text-left">Tgl Kwitansi</th>
+                    <th class="p-2 text-left">Bukti Dukung</th>
+                    <th class="p-2 text-left">Tgl Bukti</th>
+                    <th class="p-2 text-left">Nilai Kwitansi</th>
+                    <th class="p-2 text-left">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="kwitansi-${idxAsli}">
+                  ${spp.kwitansi.map((k, idxK) => `
+                    <tr class="kwitansi-row border-b">
+                      <td class="p-1">${idxK + 1}</td>
+                      <td class="p-1"><input class="w-full border rounded p-1" value="${k.noCash || ''}" onchange="updateKwitansi(${idxAsli}, ${idxK}, 'noCash', this.value)"></td>
+                      <td class="p-1"><input type="date" class="w-full border rounded p-1" value="${k.tglCash || ''}" onchange="updateKwitansi(${idxAsli}, ${idxK}, 'tglCash', this.value)"></td>
+                      <td class="p-1"><input class="w-full border rounded p-1" value="${k.noKwitansi || ''}" onchange="updateKwitansi(${idxAsli}, ${idxK}, 'noKwitansi', this.value)"></td>
+                      <td class="p-1"><input type="date" class="w-full border rounded p-1" value="${k.tglKwitansi || ''}" onchange="updateKwitansi(${idxAsli}, ${idxK}, 'tglKwitansi', this.value)"></td>
+                      <td class="p-1"><input class="w-full border rounded p-1" value="${k.buktiDukung || ''}" onchange="updateKwitansi(${idxAsli}, ${idxK}, 'buktiDukung', this.value)"></td>
+                      <td class="p-1"><input type="date" class="w-full border rounded p-1" value="${k.tglBukti || ''}" onchange="updateKwitansi(${idxAsli}, ${idxK}, 'tglBukti', this.value)"></td>
+                      <td class="p-1"><input type="number" class="w-full border rounded p-1 text-right" value="${k.nilai || 0}" onchange="updateKwitansi(${idxAsli}, ${idxK}, 'nilai', this.value)"></td>
+                      <td class="p-1"><button onclick="hapusKwitansi(${idxAsli}, ${idxK})" class="text-red-500">Hapus</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+                <tfoot class="bg-yellow-50 font-semibold">
+                  <tr>
+                    <td colspan="7" class="p-2 text-right">Total SPJ Dilampirkan:</td>
+                    <td class="p-2 text-right">${totalKwitansi.toLocaleString('id-ID')}</td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td colspan="7" class="p-2 text-right">Selisih Realisasi - SPJ:</td>
+                    <td class="p-2 text-right ${selisih !== 0 ? 'text-red-600' : 'text-green-600'}">${selisih.toLocaleString('id-ID')}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
         `;
-        tbody.appendChild(tr);
-        totalAll += parseFloat(row.totalAkhir || 0);
+        container.appendChild(divSPP);
       });
       
-      document.getElementById('grandTotal').textContent = totalAll.toLocaleString('id-ID');
-      localStorage.setItem('auditDesa5Bidang', JSON.stringify(dataBaris));
+      localStorage.setItem('auditDesaMultiKwitansi', JSON.stringify(dataSPP));
     }
     
-    function tambahBaris() {
+    function tambahSPP() {
       const bidangDefault = bidangAktif === 'semua' ? '1' : bidangAktif;
-      dataBaris.push({
-        bidang: bidangDefault, uraian: '', noSPP: '', tglSPP: '', noCash: '', tglCash: '', 
-        noKwitansi: '', tglKwitansi: '', buktiDukung: '', tglBuktiDukung: '',
-        penerima: '', totalSPJ: 0, selisih: 0, totalAkhir: 0, keterangan: ''
+      dataSPP.push({
+        bidang: bidangDefault, noSPP: '', tglSPP: '', uraian: '', pelaksana: '', 
+        realisasi: 0, keterangan: '', kwitansi: []
       });
-      renderTabel();
+      renderSemua();
     }
     
-    function updateData(index, field, value) {
-      dataBaris[index][field] = value;
-      if (field === 'totalSPJ' || field === 'selisih') {
-        const spj = parseFloat(dataBaris[index].totalSPJ) || 0;
-        const selisih = parseFloat(dataBaris[index].selisih) || 0;
-        dataBaris[index].totalAkhir = spj + selisih;
-      }
-      renderTabel();
+    function updateSPP(idx, field, value) {
+      dataSPP[idx][field] = value;
+      renderSemua();
     }
     
-    function hapusBaris(index) {
-      if (confirm('Hapus baris ini?')) {
-        dataBaris.splice(index, 1);
-        renderTabel();
+    function hapusSPP(idx) {
+      if (confirm('Hapus SPP ini beserta semua kwitansinya?')) {
+        dataSPP.splice(idx, 1);
+        renderSemua();
       }
+    }
+    
+    function tambahKwitansi(idxSPP) {
+      dataSPP[idxSPP].kwitansi.push({
+        noCash: '', tglCash: '', noKwitansi: '', tglKwitansi: '', 
+        buktiDukung: '', tglBukti: '', nilai: 0
+      });
+      renderSemua();
+    }
+    
+    function updateKwitansi(idxSPP, idxK, field, value) {
+      dataSPP[idxSPP].kwitansi[idxK][field] = value;
+      renderSemua();
+    }
+    
+    function hapusKwitansi(idxSPP, idxK) {
+      dataSPP[idxSPP].kwitansi.splice(idxK, 1);
+      renderSemua();
     }
     
     function hapusSemua() {
-      if (confirm('Hapus semua data? Data tidak bisa dikembalikan.')) {
-        dataBaris = [];
-        renderTabel();
+      if (confirm('Hapus semua data SPP? Tidak bisa dikembalikan.')) {
+        dataSPP = [];
+        renderSemua();
       }
     }
     
@@ -177,45 +225,64 @@
       const wb = XLSX.utils.book_new();
       let dataRekap = [];
       
-      // Bikin 1 sheet per bidang
       Object.entries(DAFTAR_BIDANG).forEach(([key, namaBidang]) => {
-        const dataBidang = dataBaris.filter(row => row.bidang === key);
-        if (dataBidang.length === 0) return;
+        const sppBidang = dataSPP.filter(spp => spp.bidang === key);
+        if (sppBidang.length === 0) return;
         
-        const exportData = dataBidang.map((row, i) => ({
-          'No': i + 1,
-          'Uraian Belanja': row.uraian,
-          'No. SPP': row.noSPP, 'Tgl SPP': row.tglSPP,
-          'No. Cash': row.noCash, 'Tgl Cash': row.tglCash,
-          'No. Kwitansi': row.noKwitansi, 'Tgl Kwitansi': row.tglKwitansi,
-          'Bukti Dukung': row.buktiDukung, 'Tgl Bukti Dukung': row.tglBuktiDukung,
-          'Nama Penerima/Pelaksana': row.penerima,
-          'Total SPJ Dilampirkan': row.totalSPJ,
-          'Selisih Realisasi dengan SPJ': row.selisih,
-          'Total Akhir': row.totalAkhir,
-          'Keterangan': row.keterangan
-        }));
+        let exportData = [];
+        let totalBidang = 0;
         
-        const totalBidang = dataBidang.reduce((sum, row) => sum + (parseFloat(row.totalAkhir) || 0), 0);
-        exportData.push({'Uraian Belanja': 'TOTAL BIDANG', 'Total Akhir': totalBidang});
-        dataRekap.push({'Bidang': namaBidang, 'Total': totalBidang});
+        sppBidang.forEach((spp, i) => {
+          const totalKwitansi = spp.kwitansi.reduce((sum, k) => sum + (parseFloat(k.nilai) || 0), 0);
+          const selisih = (parseFloat(spp.realisasi) || 0) - totalKwitansi;
+          totalBidang += parseFloat(spp.realisasi) || 0;
+          
+          // Baris SPP
+          exportData.push({
+            'Jenis': 'SPP',
+            'Bidang': key,
+            'No. SPP': spp.noSPP,
+            'Tgl SPP': spp.tglSPP,
+            'Uraian Belanja': spp.uraian,
+            'Pelaksana': spp.pelaksana,
+            'Nilai Realisasi': spp.realisasi,
+            'Total SPJ': totalKwitansi,
+            'Selisih': selisih,
+            'Keterangan': spp.keterangan
+          });
+          
+          // Baris Kwitansi di bawahnya
+          spp.kwitansi.forEach((k, j) => {
+            exportData.push({
+              'Jenis': `  Kwitansi ${j+1}`,
+              'No. Cash': k.noCash,
+              'Tgl Cash': k.tglCash,
+              'No. Kwitansi': k.noKwitansi,
+              'Tgl Kwitansi': k.tglKwitansi,
+              'Bukti Dukung': k.buktiDukung,
+              'Tgl Bukti': k.tglBukti,
+              'Nilai Kwitansi': k.nilai
+            });
+          });
+          exportData.push({}); // Baris kosong pemisah
+        });
         
+        dataRekap.push({'Bidang': namaBidang, 'Total Realisasi': totalBidang});
         const ws = XLSX.utils.json_to_sheet(exportData);
         XLSX.utils.book_append_sheet(wb, ws, `Bidang ${key}`);
       });
       
-      // Sheet rekap
-      const totalKeseluruhan = dataRekap.reduce((sum, row) => sum + row.Total, 0);
-      dataRekap.push({'Bidang': 'TOTAL KESELURUHAN', 'Total': totalKeseluruhan});
+      const totalKeseluruhan = dataRekap.reduce((sum, row) => sum + row['Total Realisasi'], 0);
+      dataRekap.push({'Bidang': 'TOTAL KESELURUHAN', 'Total Realisasi': totalKeseluruhan});
       const wsRekap = XLSX.utils.json_to_sheet(dataRekap);
       XLSX.utils.book_append_sheet(wb, wsRekap, 'REKAP');
       
-      XLSX.writeFile(wb, `Kertas_Kerja_Audit_5Bidang_${new Date().toISOString().slice(0,10)}.xlsx`);
+      XLSX.writeFile(wb, `Kertas_Kerja_Multi_Kwitansi_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
     
     // Init
-    if (dataBaris.length === 0) tambahBaris();
-    renderTabel();
+    if (dataSPP.length === 0) tambahSPP();
+    renderSemua();
   </script>
 </body>
 </html>
