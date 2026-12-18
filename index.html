@@ -3,41 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kertas Kerja Audit - Format Siskeudes Asli</title>
+  <title>Kertas Kerja Audit - Siskeudes Lengkap</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
   <style>
-    input, textarea, select { font-size: 11px; padding: 3px; }
+    input, textarea, select { font-size: 10px; padding: 2px; }
     .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 600; background: #eff6ff; }
-    th { font-size: 10px; padding: 4px !important; }
+    th { font-size: 9px; padding: 4px 2px !important; }
     td { padding: 2px !important; vertical-align: top; }
+    .row-spp { background: #dbeafe; }
+    .row-cash { background: #fef3c7; }
+    .row-kwt { background: #dcfce7; }
   </style>
 </head>
-<body class="bg-gray-100 p-4">
+<body class="bg-gray-100 p-2">
   <div class="max-w-full mx-auto">
-    <h1 class="text-xl font-bold mb-1">Kertas Kerja Audit Desa - Format Siskeudes Asli</h1>
-    <p class="text-gray-600 mb-4 text-sm">1 Uraian | Dokumen Keuangan Siskeudes (SPP/CASH/KWT bertumpuk)</p>
+    <h1 class="text-lg font-bold mb-1">Kertas Kerja Audit Desa - Format Siskeudes Lengkap</h1>
+    <p class="text-gray-600 mb-3 text-xs">Uraian di KWT | Dokumen SISKEUDES | Bukti SPJ</p>
     
-    <div class="flex gap-1 mb-4 border-b overflow-x-auto bg-white rounded-t">
-      <button onclick="gantiBidang('semua')" id="tab-semua" class="px-4 py-2 whitespace-nowrap tab-active">Semua</button>
-      <button onclick="gantiBidang('1')" id="tab-1" class="px-3 py-2 whitespace-nowrap text-xs">1. Pemerintahan</button>
-      <button onclick="gantiBidang('2')" id="tab-2" class="px-3 py-2 whitespace-nowrap text-xs">2. Pembangunan</button>
-      <button onclick="gantiBidang('3')" id="tab-3" class="px-3 py-2 whitespace-nowrap text-xs">3. Pembinaan</button>
-      <button onclick="gantiBidang('4')" id="tab-4" class="px-3 py-2 whitespace-nowrap text-xs">4. Darurat</button>
-      <button onclick="gantiBidang('5')" id="tab-5" class="px-3 py-2 whitespace-nowrap text-xs">5. Pembiayaan</button>
+    <div class="flex gap-1 mb-3 border-b overflow-x-auto bg-white rounded-t">
+      <button onclick="gantiBidang('semua')" id="tab-semua" class="px-3 py-2 whitespace-nowrap tab-active text-xs">Semua</button>
+      <button onclick="gantiBidang('1')" id="tab-1" class="px-2 py-2 whitespace-nowrap text-xs">1.Pemerintahan</button>
+      <button onclick="gantiBidang('2')" id="tab-2" class="px-2 py-2 whitespace-nowrap text-xs">2.Pembangunan</button>
+      <button onclick="gantiBidang('3')" id="tab-3" class="px-2 py-2 whitespace-nowrap text-xs">3.Pembinaan</button>
+      <button onclick="gantiBidang('4')" id="tab-4" class="px-2 py-2 whitespace-nowrap text-xs">4.Darurat</button>
+      <button onclick="gantiBidang('5')" id="tab-5" class="px-2 py-2 whitespace-nowrap text-xs">5.Pembiayaan</button>
     </div>
 
-    <div class="mb-4 flex gap-2 flex-wrap">
-      <button onclick="tambahUraian()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm">
-        + Tambah Uraian Belanja
+    <div class="mb-3 flex gap-2 flex-wrap">
+      <button onclick="tambahKelompok()" class="bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 text-xs">
+        + Tambah Kelompok Belanja
       </button>
-      <button onclick="exportExcel()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm">
-        Export Excel Persis Siskeudes
+      <button onclick="exportExcel()" class="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 text-xs">
+        Export Excel Lengkap
       </button>
     </div>
 
-    <div id="containerData" class="space-y-3"></div>
+    <div id="containerData" class="space-y-2"></div>
   </div>
 
   <script>
@@ -49,7 +52,7 @@
       '5': 'Bidang Pembiayaan'
     };
     
-    let dataUraian = JSON.parse(localStorage.getItem('auditSiskeudesFinal2') || '[]');
+    let dataKelompok = JSON.parse(localStorage.getItem('auditSiskeudesLengkap') || '[]');
     let bidangAktif = 'semua';
     
     function gantiBidang(bidang) {
@@ -63,25 +66,25 @@
       const container = document.getElementById('containerData');
       container.innerHTML = '';
       
-      const dataTampil = bidangAktif === 'semua' ? dataUraian : dataUraian.filter(b => b.bidang === bidangAktif);
+      const dataTampil = bidangAktif === 'semua' ? dataKelompok : dataKelompok.filter(b => b.bidang === bidangAktif);
       
       if (dataTampil.length === 0) {
-        container.innerHTML = '<div class="bg-white rounded shadow p-10 text-center text-gray-400">Belum ada data. Klik "+ Tambah Uraian Belanja"</div>';
+        container.innerHTML = '<div class="bg-white rounded shadow p-8 text-center text-gray-400 text-sm">Belum ada data. Klik "+ Tambah Kelompok Belanja"</div>';
         return;
       }
       
-      dataTampil.forEach((item, idx) => {
-        const idxAsli = dataUraian.indexOf(item);
+      dataTampil.forEach((kelompok, idx) => {
+        const idxAsli = dataKelompok.indexOf(kelompok);
         
         const div = document.createElement('div');
         div.className = 'bg-white rounded shadow border overflow-hidden';
         div.innerHTML = `
           <div class="p-2 border-b bg-blue-50 flex justify-between items-center">
             <div class="flex gap-2 items-center">
-              <span class="font-bold text-blue-900 text-sm">Kelompok #${idxAsli + 1}</span>
-              <select class="border rounded px-2 py-1 text-xs" onchange="updateUraian(${idxAsli}, 'bidang', this.value)">
+              <span class="font-bold text-blue-900 text-xs">Kelompok #${idxAsli + 1}</span>
+              <select class="border rounded px-1 py-1 text-xs" onchange="updateKelompok(${idxAsli}, 'bidang', this.value)">
                 ${Object.entries(DAFTAR_BIDANG).map(([key, val]) => 
-                  `<option value="${key}" ${item.bidang === key ? 'selected' : ''}>${val}</option>`
+                  `<option value="${key}" ${kelompok.bidang === key ? 'selected' : ''}>${val}</option>`
                 ).join('')}
               </select>
             </div>
@@ -89,60 +92,73 @@
               <button onclick="tambahDokumen(${idxAsli}, 'SPP')" class="bg-blue-500 text-white px-2 py-1 rounded text-xs">+SPP</button>
               <button onclick="tambahDokumen(${idxAsli}, 'CASH')" class="bg-yellow-500 text-white px-2 py-1 rounded text-xs">+CASH</button>
               <button onclick="tambahDokumen(${idxAsli}, 'KWT')" class="bg-green-500 text-white px-2 py-1 rounded text-xs">+KWT</button>
-              <button onclick="hapusUraian(${idxAsli})" class="bg-red-500 text-white px-2 py-1 rounded text-xs">Hapus</button>
+              <button onclick="hapusKelompok(${idxAsli})" class="bg-red-500 text-white px-2 py-1 rounded text-xs">Hapus</button>
             </div>
           </div>
           
           <div class="overflow-x-auto">
-            <table class="w-full text-xs border-collapse">
+            <table class="w-full text-xs border-collapse" style="min-width: 1800px;">
               <thead>
-                <tr class="bg-gray-200">
-                  <th class="p-2 border" style="width: 35%;">Uraian</th>
-                  <th class="p-2 border" style="width: 50%;">Dokumen Keuangan Siskeudes</th>
-                  <th class="p-2 border" style="width: 15%;">Nilai (Rp)</th>
+                <tr class="bg-gray-800 text-white">
+                  <th rowspan="2" class="p-1 border" style="width: 30px;">No</th>
+                  <th rowspan="2" class="p-1 border" style="width: 200px;">Uraian Belanja<br><span class="text-yellow-300">(Hanya di KWT)</span></th>
+                  <th colspan="3" class="p-1 border bg-blue-700">DOKUMEN KEUANGAN SISKEUDES</th>
+                  <th colspan="6" class="p-1 border bg-red-700">BUKTI SPJ</th>
                 </tr>
-                <tr class="bg-gray-100">
-                  <th class="p-1 border text-center">12</th>
-                  <th class="p-1 border">
-                    <div class="flex">
-                      <div class="flex-1 text-center">Uraian dan Nomor</div>
-                    </div>
-                  </th>
-                  <th class="p-1 border text-center">14</th>
-                </tr>
-                <tr class="bg-blue-100">
-                  <th class="p-1 border text-center">13</th>
-                  <th class="p-1 border"></th>
-                  <th class="p-1 border"></th>
+                <tr class="bg-gray-700 text-white">
+                  <th class="p-1 border">Nomor Dokumen</th>
+                  <th class="p-1 border">Tanggal</th>
+                  <th class="p-1 border">Nilai (Rp)</th>
+                  <th class="p-1 border">Jenis Bukti<br>Dukung</th>
+                  <th class="p-1 border">Tgl Bukti</th>
+                  <th class="p-1 border">Pelaksana<br>Kegiatan</th>
+                  <th class="p-1 border">Nilai SPJ</th>
+                  <th class="p-1 border">Selisih</th>
+                  <th class="p-1 border">Keterangan</th>
                 </tr>
               </thead>
               <tbody>
-                ${item.dokumen.length === 0 ? '<tr><td colspan="3" class="p-4 text-center text-gray-400">Belum ada dokumen. Klik tombol +SPP/CASH/KWT di atas</td></tr>' : ''}
-                ${item.dokumen.map((d, idxD) => `
-                  <tr class="border-b">
-                    <td class="p-1 border align-top">
+                ${kelompok.dokumen.length === 0 ? '<tr><td colspan="10" class="p-3 text-center text-gray-400">Belum ada dokumen. Klik tombol +SPP/CASH/KWT di atas</td></tr>' : ''}
+                ${kelompok.dokumen.map((d, idxD) => {
+                  const selisih = (parseFloat(d.nilaiSPJ) || 0) - (parseFloat(d.nilai) || 0);
+                  return `
+                  <tr class="${d.jenis === 'SPP' ? 'row-spp' : d.jenis === 'CASH' ? 'row-cash' : 'row-kwt'} border-b">
+                    <td class="p-1 border text-center font-bold">${d.jenis}<br><button onclick="hapusDokumen(${idxAsli}, ${idxD})" class="text-red-500 text-xs">✕</button></td>
+                    <td class="p-1 border">
                       ${d.jenis === 'KWT' ? 
-                        `<textarea class="w-full border rounded p-1" rows="3" placeholder="Uraian belanja..." onchange="updateDokumen(${idxAsli}, ${idxD}, 'uraian', this.value)">${d.uraian || ''}</textarea>` 
-                        : ''}
+                        `<textarea class="w-full border rounded p-1" rows="2" placeholder="Uraian belanja..." onchange="updateDokumen(${idxAsli}, ${idxD}, 'uraian', this.value)">${d.uraian || ''}</textarea>` 
+                        : '<span class="text-gray-400 italic text-center block">-</span>'}
                     </td>
+                    <td class="p-1 border"><input class="w-full border rounded p-1" placeholder="0001/SPP/06..." value="${d.nomor || ''}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'nomor', this.value)"></td>
+                    <td class="p-1 border"><input type="date" class="w-full border rounded p-1" value="${d.tanggal || ''}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'tanggal', this.value)"></td>
+                    <td class="p-1 border"><input type="number" step="0.01" class="w-full border rounded p-1 text-right" value="${d.nilai || 0}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'nilai', this.value)"></td>
                     <td class="p-1 border">
-                      <div class="flex gap-1 mb-1">
-                        <span class="bg-gray-200 px-2 py-1 rounded text-xs font-bold">${d.jenis}</span>
-                        <button onclick="hapusDokumen(${idxAsli}, ${idxD})" class="text-red-500 text-xs ml-auto">✕</button>
-                      </div>
-                      <input class="w-full border rounded p-1 mb-1" placeholder="0001/SPP/06.2006/2025" value="${d.nomor || ''}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'nomor', this.value)">
-                      <input type="date" class="w-full border rounded p-1" value="${d.tanggal || ''}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'tanggal', this.value)">
+                      <select class="w-full border rounded p-1" onchange="updateDokumen(${idxAsli}, ${idxD}, 'jenisBukti', this.value)">
+                        <option value="">-</option>
+                        <option value="Nota" ${d.jenisBukti === 'Nota' ? 'selected' : ''}>Nota</option>
+                        <option value="Kwitansi" ${d.jenisBukti === 'Kwitansi' ? 'selected' : ''}>Kwitansi</option>
+                        <option value="Faktur" ${d.jenisBukti === 'Faktur' ? 'selected' : ''}>Faktur</option>
+                        <option value="SPJ" ${d.jenisBukti === 'SPJ' ? 'selected' : ''}>SPJ</option>
+                      </select>
                     </td>
-                    <td class="p-1 border">
-                      <input type="number" step="0.01" class="w-full border rounded p-1 text-right font-semibold" value="${d.nilai || 0}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'nilai', this.value)">
-                    </td>
+                    <td class="p-1 border"><input type="date" class="w-full border rounded p-1" value="${d.tglBukti || ''}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'tglBukti', this.value)"></td>
+                    <td class="p-1 border"><input class="w-full border rounded p-1" value="${d.pelaksana || ''}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'pelaksana', this.value)"></td>
+                    <td class="p-1 border"><input type="number" step="0.01" class="w-full border rounded p-1 text-right font-semibold" value="${d.nilaiSPJ || 0}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'nilaiSPJ', this.value)"></td>
+                    <td class="p-1 border text-right font-bold ${selisih !== 0 ? 'text-red-600' : 'text-green-600'}">${selisih.toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
+                    <td class="p-1 border"><input class="w-full border rounded p-1" value="${d.keterangan || ''}" onchange="updateDokumen(${idxAsli}, ${idxD}, 'keterangan', this.value)"></td>
                   </tr>
-                `).join('')}
+                `}).join('')}
               </tbody>
               <tfoot class="bg-yellow-50 font-bold">
                 <tr>
-                  <td class="p-2 border text-right" colspan="2">Jumlah</td>
-                  <td class="p-2 border text-right">${item.dokumen.reduce((s,d) => s + (parseFloat(d.nilai)||0), 0).toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
+                  <td colspan="4" class="p-2 border text-right">TOTAL:</td>
+                  <td class="p-2 border text-right">${kelompok.dokumen.reduce((s,d) => s + (parseFloat(d.nilai)||0), 0).toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
+                  <td colspan="3" class="p-2 border text-right">TOTAL SPJ:</td>
+                  <td class="p-2 border text-right">${kelompok.dokumen.reduce((s,d) => s + (parseFloat(d.nilaiSPJ)||0), 0).toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
+                  <td class="p-2 border text-right ${kelompok.dokumen.reduce((s,d) => s + ((parseFloat(d.nilaiSPJ)||0) - (parseFloat(d.nilai)||0)), 0) !== 0 ? 'text-red-600' : 'text-green-600'}">
+                    ${kelompok.dokumen.reduce((s,d) => s + ((parseFloat(d.nilaiSPJ)||0) - (parseFloat(d.nilai)||0)), 0).toLocaleString('id-ID', {minimumFractionDigits: 2})}
+                  </td>
+                  <td class="p-2 border"></td>
                 </tr>
               </tfoot>
             </table>
@@ -151,54 +167,54 @@
         container.appendChild(div);
       });
       
-      localStorage.setItem('auditSiskeudesFinal2', JSON.stringify(dataUraian));
+      localStorage.setItem('auditSiskeudesLengkap', JSON.stringify(dataKelompok));
     }
     
-    function tambahUraian() {
+    function tambahKelompok() {
       const bidangDefault = bidangAktif === 'semua' ? '1' : bidangAktif;
-      dataUraian.push({
+      dataKelompok.push({
         bidang: bidangDefault,
         dokumen: []
       });
       renderSemua();
     }
     
-    function updateUraian(idx, field, value) {
-      dataUraian[idx][field] = value;
+    function updateKelompok(idx, field, value) {
+      dataKelompok[idx][field] = value;
       renderSemua();
     }
     
-    function hapusUraian(idx) {
-      if (confirm('Hapus kelompok uraian ini?')) {
-        dataUraian.splice(idx, 1);
+    function hapusKelompok(idx) {
+      if (confirm('Hapus kelompok belanja ini?')) {
+        dataKelompok.splice(idx, 1);
         renderSemua();
       }
     }
     
     function tambahDokumen(idxKelompok, jenis) {
-      dataUraian[idxKelompok].dokumen.push({
+      dataKelompok[idxKelompok].dokumen.push({
         jenis: jenis,
-        uraian: jenis === 'KWT' ? '' : null, // Uraian hanya untuk KWT
-        nomor: '', 
-        tanggal: '', 
-        nilai: 0
+        uraian: jenis === 'KWT' ? '' : null,
+        nomor: '', tanggal: '', nilai: 0,
+        jenisBukti: '', tglBukti: '', pelaksana: '', 
+        nilaiSPJ: 0, keterangan: ''
       });
       renderSemua();
     }
     
     function updateDokumen(idxKelompok, idxD, field, value) {
-      dataUraian[idxKelompok].dokumen[idxD][field] = value;
+      dataKelompok[idxKelompok].dokumen[idxD][field] = value;
       renderSemua();
     }
     
     function hapusDokumen(idxKelompok, idxD) {
-      dataUraian[idxKelompok].dokumen.splice(idxD, 1);
+      dataKelompok[idxKelompok].dokumen.splice(idxD, 1);
       renderSemua();
     }
     
     function hapusSemua() {
       if (confirm('Hapus semua data?')) {
-        dataUraian = [];
+        dataKelompok = [];
         renderSemua();
       }
     }
@@ -207,45 +223,49 @@
       const workbook = new ExcelJS.Workbook();
       
       Object.entries(DAFTAR_BIDANG).forEach(([key, namaBidang]) => {
-        const dataBidang = dataUraian.filter(b => b.bidang === key);
+        const dataBidang = dataKelompok.filter(b => b.bidang === key);
         if (dataBidang.length === 0) return;
         
         const ws = workbook.addWorksheet(`Bidang ${key}`);
         
-        // Header persis foto Siskeudes
-        ws.mergeCells('A1:A3'); 
-        ws.getCell('A1').value = 'Uraian';
-        
-        ws.mergeCells('B1:C1'); 
-        ws.getCell('B1').value = 'Dokumen Keuangan Siskeudes';
+        // Header 3 baris persis Siskeudes
+        ws.mergeCells('A1:A3'); ws.getCell('A1').value = 'Uraian';
+        ws.mergeCells('B1:D1'); ws.getCell('B1').value = 'Dokumen Keuangan Siskeudes';
+        ws.mergeCells('E1:J1'); ws.getCell('E1').value = 'Bukti SPJ';
         
         ws.getCell('B2').value = 'Uraian dan Nomor';
-        ws.getCell('C2').value = 'Nilai (Rp)';
+        ws.getCell('C2').value = 'Tanggal';
+        ws.getCell('D2').value = 'Nilai (Rp)';
+        
+        ws.getCell('E2').value = 'Jenis Bukti\nDukung';
+        ws.getCell('F2').value = 'Tgl Bukti';
+        ws.getCell('G2').value = 'Pelaksana\nKegiatan';
+        ws.getCell('H2').value = 'Nilai SPJ';
+        ws.getCell('I2').value = 'Selisih SPJ-\nRealisasi';
+        ws.getCell('J2').value = 'Keterangan';
         
         ws.getCell('A3').value = '12';
         ws.getCell('B3').value = '13';
         ws.getCell('C3').value = '14';
         
-        // Styling header biru muda kayak Siskeudes
-        ['A1','B1','C1','A2','B2','C2','A3','B3','C3'].forEach(cell => {
+        // Styling header biru muda Siskeudes
+        ['A1','B1','E1','A2','B2','C2','D2','E2','F2','G2','H2','I2','J2','A3','B3','C3'].forEach(cell => {
           ws.getCell(cell).fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFB4C6E7'}};
-          ws.getCell(cell).font = {bold: true, size: 10};
+          ws.getCell(cell).font = {bold: true, size: 9};
           ws.getCell(cell).alignment = {vertical: 'middle', horizontal: 'center', wrapText: true};
           ws.getCell(cell).border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
         });
         
         let rowIdx = 4;
-        let totalBidang = 0;
+        let totalBidang = 0, totalSPJ = 0;
         
         dataBidang.forEach((kelompok) => {
-          kelompok.dokumen.forEach((d, i) => {
-            // Kolom A: Uraian - hanya diisi kalau KWT
-            if (d.jenis === 'KWT' && d.uraian) {
-              ws.getCell(`A${rowIdx}`).value = d.uraian;
-              ws.getCell(`A${rowIdx}`).alignment = {wrapText: true, vertical: 'top'};
-            }
+          kelompok.dokumen.forEach((d) => {
+            // Kolom A: Uraian - hanya untuk KWT
+            ws.getCell(`A${rowIdx}`).value = d.jenis === 'KWT' ? d.uraian : '';
+            ws.getCell(`A${rowIdx}`).alignment = {wrapText: true, vertical: 'top'};
             
-            // Kolom B: Uraian dan Nomor - format "0012/SPP/06.2006/2025 / 28 Mei 2025"
+            // Kolom B: Uraian dan Nomor - format "Nomor / Tanggal"
             const tgl = d.tanggal ? new Date(d.tanggal).toLocaleDateString('id-ID', {day: '2-digit', month: 'long', year: 'numeric'}) : '';
             ws.getCell(`B${rowIdx}`).value = `${d.nomor} / ${tgl}`;
             ws.getCell(`B${rowIdx}`).alignment = {wrapText: true, vertical: 'top'};
@@ -255,12 +275,28 @@
             ws.getCell(`C${rowIdx}`).numFmt = '#,##0.00';
             ws.getCell(`C${rowIdx}`).alignment = {horizontal: 'right'};
             
+            // Kolom D-J: Bukti SPJ
+            ws.getCell(`D${rowIdx}`).value = d.jenisBukti;
+            ws.getCell(`E${rowIdx}`).value = d.tglBukti;
+            ws.getCell(`F${rowIdx}`).value = d.pelaksana;
+            ws.getCell(`G${rowIdx}`).value = Number(d.nilaiSPJ) || 0;
+            ws.getCell(`G${rowIdx}`).numFmt = '#,##0.00';
+            
+            const selisih = (Number(d.nilaiSPJ) || 0) - (Number(d.nilai) || 0);
+            ws.getCell(`H${rowIdx}`).value = selisih;
+            ws.getCell(`H${rowIdx}`).numFmt = '#,##0.00';
+            if (selisih < 0) ws.getCell(`H${rowIdx}`).font = {color: {argb: 'FFFF0000'}, bold: true};
+            if (selisih > 0) ws.getCell(`H${rowIdx}`).font = {color: {argb: 'FFEA580C'}, bold: true};
+            
+            ws.getCell(`I${rowIdx}`).value = d.keterangan;
+            
             totalBidang += Number(d.nilai) || 0;
+            totalSPJ += Number(d.nilaiSPJ) || 0;
             
             // Border semua
-            ['A','B','C'].forEach(col => {
-              ws.getCell(`${col}${rowIdx}`).border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
-            });
+            for (let col = 1; col <= 9; col++) {
+              ws.getCell(rowIdx, col).border = {top: {style: 'thin'}, left: {style: 'thin'}, bottom: {style: 'thin'}, right: {style: 'thin'}};
+            }
             
             rowIdx++;
           });
@@ -273,20 +309,29 @@
         ws.getCell(`C${rowIdx}`).value = totalBidang;
         ws.getCell(`C${rowIdx}`).numFmt = '#,##0.00';
         ws.getCell(`C${rowIdx}`).font = {bold: true};
+        ws.getCell(`G${rowIdx}`).value = totalSPJ;
+        ws.getCell(`G${rowIdx}`).numFmt = '#,##0.00';
+        ws.getCell(`G${rowIdx}`).font = {bold: true};
+        ws.getCell(`H${rowIdx}`).value = totalSPJ - totalBidang;
+        ws.getCell(`H${rowIdx}`).numFmt = '#,##0.00';
+        ws.getCell(`H${rowIdx}`).font = {bold: true};
         
-        ['B','C'].forEach(col => {
+        ['B','C','G','H'].forEach(col => {
           ws.getCell(`${col}${rowIdx}`).border = {top: {style: 'double'}, left: {style: 'thin'}, bottom: {style: 'double'}, right: {style: 'thin'}};
         });
         
-        ws.columns = [{width: 40}, {width: 40}, {width: 18}];
+        ws.columns = [
+          {width: 40}, {width: 40}, {width: 18}, {width: 18}, {width: 12}, 
+          {width: 12}, {width: 18}, {width: 18}, {width: 18}, {width: 25}
+        ];
       });
       
       const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Kertas_Kerja_Siskeudes_${new Date().toISOString().slice(0,10)}.xlsx`);
+      saveAs(new Blob([buffer]), `Kertas_Kerja_Siskeudes_Lengkap_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
     
     // Init
-    if (dataUraian.length === 0) tambahUraian();
+    if (dataKelompok.length === 0) tambahKelompok();
     renderSemua();
   </script>
 </body>
